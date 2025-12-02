@@ -8,7 +8,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { CreateUserDto } from '../users/dto/create-user.dto';
 import { LoginDto } from './dto/login.dto';
-import { User } from 'generated/prisma/client';
+import { User } from '@/generated/client';
 
 @Injectable()
 export class AuthService {

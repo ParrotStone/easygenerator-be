@@ -5,7 +5,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import { AppLoggerService } from '../logger/app-logger.service';
+import { AppLoggerService } from '@/logger/app-logger.service';
 import { type Request, type Response } from 'express';
 
 @Catch()
