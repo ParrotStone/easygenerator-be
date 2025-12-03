@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # 1. MongoDB Replica Set Node (Database)
+  mongodb:
+    image: mongo:6.0
+    container_name: easygenerator-mongodb-prod
+    command: ['--replSet', 'rs0', '--bind_ip_all', '--port', '27017']
+    volumes:
+      - mongo_data_prod:/data/db
+
+  # 2. Replica Set Initialization Service
+  mongodb-setup:
+    image: mongo:6.0
+    depends_on:
+      - mongodb
+    command: >
+      bash -c "
+        /bin/sleep 10 && 
+        mongosh mongodb:27017 --eval '
+          rs.initiate({ 
+            _id: \"rs0\", 
+            members: [{ _id: 0, host: \"mongodb:27017\" }] 
+          })
+        '
+      "
+    restart: 'no'
+
+  # 3. NestJS Backend Application
+  backend:
+    build:
+      context: .
+      target: production
+    container_name: easygenerator-backend-prod
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_URL: 'mongodb://mongodb:27017/easygenerator_db?replicaSet=rs0'
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET}
+      NODE_ENV: production
+    depends_on:
+      - mongodb-setup
+
+volumes:
+  mongo_data_prod:

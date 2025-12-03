@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # 1. MongoDB Replica Set Node (Database)
+  mongodb:
+    image: mongo:6.0
+    container_name: easygenerator-mongodb-dev
+    ports:
+      - '27017:27017'
+    command: ['--replSet', 'rs0', '--bind_ip_all', '--port', '27017']
+    volumes:
+      - mongo_data_dev:/data/db
+
+  # 2. Replica Set Initialization Service
+  mongodb-setup:
+    image: mongo:6.0
+    depends_on:
+      - mongodb
+    command: >
+      bash -c "
+        /bin/sleep 10 && 
+        mongosh mongodb:27017 --eval '
+          rs.initiate({ 
+            _id: \"rs0\", 
+            members: [{ _id: 0, host: \"mongodb:27017\" }] 
+          })
+        '
+      "
+    restart: 'no'
+
+  # 3. NestJS Backend Application (Development)
+  backend:
+    build:
+      context: .
+      target: development
+    container_name: easygenerator-backend-dev
+    ports:
+      - '3000:3000'
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: sh -c "npx prisma generate && npm run start:dev"
+    environment:
+      DATABASE_URL: 'mongodb://mongodb:27017/easygenerator_db?replicaSet=rs0'
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      - mongodb-setup
+
+volumes:
+  mongo_data_dev:
