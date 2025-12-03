@@ -4,6 +4,8 @@ import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppLoggerService } from './logger/app-logger.service';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -15,7 +17,22 @@ async function bootstrap() {
     }),
   );
 
-  app.enableCors();
+  app.use(helmet());
+
+  app.enableCors({
+    origin: '*',
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    credentials: true,
+  });
+
+  app.use(
+    rateLimit({
+      windowMs: 15 * 60 * 1000, // 15 mins
+      limit: 100, // Limit each IP to 100 requests per 15 mins
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('EasyGenerator')
@@ -30,5 +47,6 @@ async function bootstrap() {
   app.useGlobalFilters(new AllExceptionsFilter(appLogger));
 
   await app.listen(process.env.PORT ?? 3000);
+  console.log(`Application is running on: ${await app.getUrl()}`);
 }
 bootstrap();
